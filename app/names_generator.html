@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>US Names Dataset Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0d0f14;
+    --surface:  #141720;
+    --border:   #1e2330;
+    --accent:   #4fffb0;
+    --accent2:  #4fb8ff;
+    --warn:     #ffb347;
+    --danger:   #ff5f5f;
+    --muted:    #5a6070;
+    --text:     #c8d0e0;
+    --texthi:   #eef2ff;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Syne', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ──────────────────────────────────────────── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 3rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 120% at 10% -20%, rgba(79,255,176,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 80% at 90% 110%, rgba(79,184,255,0.05) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .header-tag {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+    opacity: 0.8;
+  }
+  header h1 {
+    font-family: var(--sans);
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: var(--texthi);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  header h1 span { color: var(--accent); }
+  .header-sub {
+    margin-top: 0.6rem;
+    color: var(--muted);
+    font-size: 11.5px;
+    max-width: 65ch;
+  }
+  .badges {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 2px;
+    border: 1px solid;
+  }
+  .badge-green  { color: var(--accent);  border-color: rgba(79,255,176,0.3);  background: rgba(79,255,176,0.07); }
+  .badge-blue   { color: var(--accent2); border-color: rgba(79,184,255,0.3); background: rgba(79,184,255,0.07); }
+  .badge-yellow { color: var(--warn);    border-color: rgba(255,179,71,0.3);  background: rgba(255,179,71,0.07); }
+
+  /* ── MAIN LAYOUT ─────────────────────────────────────── */
+  main { padding: 2rem 3rem; max-width: 1000px; }
+
+  /* ── STEP CARDS ──────────────────────────────────────── */
+  .step {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 1.2rem;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .step.complete  { border-color: rgba(79,255,176,0.4); }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.75rem 1.2rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .step-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .step.complete .step-num {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(79,255,176,0.1);
+  }
+  .step-title {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--texthi);
+  }
+  .step-body { padding: 1.2rem; }
+
+  /* ── INSTRUCTION BOX ─────────────────────────────────── */
+  .instr {
+    background: rgba(79,184,255,0.05);
+    border-left: 2px solid var(--accent2);
+    padding: 0.7rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .instr a { color: var(--accent2); text-decoration: none; }
+  .instr a:hover { text-decoration: underline; }
+  .instr code {
+    background: rgba(79,184,255,0.1);
+    padding: 0 3px;
+    border-radius: 2px;
+    color: var(--accent2);
+  }
+  .instr .instr-step {
+    font-weight: 700;
+    color: var(--texthi);
+  }
+
+  /* ── FORM ELEMENTS ───────────────────────────────────── */
+  label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+    letter-spacing: 0.05em;
+  }
+  label span { color: var(--texthi); }
+
+  .file-drop {
+    border: 1.5px dashed var(--border);
+    border-radius: 3px;
+    padding: 0.8rem 1rem;
+    margin-bottom: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .file-drop:hover { border-color: var(--accent2); background: rgba(79,184,255,0.04); }
+  .file-drop.has-file { border-color: var(--accent); border-style: solid; background: rgba(79,255,176,0.04); }
+  .file-drop input[type="file"] {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    opacity: 0; cursor: pointer;
+  }
+  .file-drop-label {
+    display: flex; align-items: center; gap: 0.6rem;
+    pointer-events: none;
+  }
+  .file-icon { font-size: 16px; }
+  .file-text { flex: 1; }
+  .file-name { font-weight: 500; color: var(--texthi); }
+  .file-hint { font-size: 10.5px; color: var(--muted); }
+  .file-size { font-size: 10.5px; color: var(--accent); }
+
+  .optional-tag {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    padding: 1px 5px;
+    border: 1px solid var(--muted);
+    border-radius: 2px;
+    color: var(--muted);
+    margin-left: 0.4rem;
+    vertical-align: middle;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+  .opt-group label { margin-bottom: 0.4rem; }
+  .opt-group input[type="number"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--texthi);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 0.4rem 0.6rem;
+    transition: border-color 0.15s;
+  }
+  .opt-group input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent2);
+  }
+  .opt-hint { font-size: 10px; color: var(--muted); margin-top: 0.25rem; line-height: 1.4; }
+
+  /* ── WARNING BOX ─────────────────────────────────────── */
+  .warn-box {
+    background: rgba(255,179,71,0.06);
+    border: 1px solid rgba(255,179,71,0.25);
+    border-radius: 3px;
+    padding: 0.7rem 1rem;
+    margin-bottom: 1.2rem;
+    font-size: 11.5px;
+    color: var(--warn);
+    line-height: 1.7;
+  }
+  .warn-box strong { color: var(--warn); }
+
+  /* ── BUTTONS ─────────────────────────────────────────── */
+  .btn-row { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 1.2rem; }
+  button {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    border: none;
+    border-radius: 3px;
+    padding: 0.6rem 1.4rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+  #processBtn {
+    background: var(--accent2);
+    color: #0a0c12;
+  }
+  #processBtn:hover:not(:disabled) { background: #6ecfff; transform: translateY(-1px); }
+  #processBtn:disabled { background: var(--surface); color: var(--muted); cursor: not-allowed; border: 1px solid var(--border); }
+
+  #downloadBtn {
+    background: var(--accent);
+    color: #04110a;
+    display: none;
+  }
+  #downloadBtn:hover { background: #7fffcb; transform: translateY(-1px); }
+
+  /* ── PROGRESS ────────────────────────────────────────── */
+  .progress-wrap { margin-bottom: 1rem; }
+  .progress-label {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: var(--muted); margin-bottom: 4px;
+  }
+  .progress-bar-bg {
+    height: 3px;
+    background: var(--surface);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  /* ── LOG ─────────────────────────────────────────────── */
+  #logWrap {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 1.2rem;
+    display: none;
+  }
+  .log-header {
+    background: var(--surface);
+    padding: 0.4rem 0.8rem;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #log {
+    height: 160px;
+    overflow-y: auto;
+    padding: 0.6rem 0.8rem;
+    background: #090b0f;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .log-line {
+    padding: 1px 0;
+    display: flex;
+    gap: 0.8rem;
+    font-size: 11.5px;
+  }
+  .log-time { color: var(--muted); flex-shrink: 0; }
+  .log-info  .log-msg { color: var(--accent); }
+  .log-warn  .log-msg { color: var(--warn); }
+  .log-error .log-msg { color: var(--danger); }
+  .log-plain .log-msg { color: var(--text); }
+
+  /* ── PREVIEW ─────────────────────────────────────────── */
+  #previewWrap {
+    display: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 1.2rem;
+  }
+  .preview-header {
+    background: var(--surface);
+    padding: 0.4rem 0.8rem;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+  #preview {
+    background: #090b0f;
+    padding: 0.8rem;
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 280px;
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  #preview .ln-comment { color: var(--muted); }
+  #preview .ln-family  { color: var(--accent2); }
+  #preview .ln-given   { color: var(--accent); }
+
+  /* ── STATS BAR ───────────────────────────────────────── */
+  #statsBar {
+    display: none;
+    gap: 1.5rem;
+    padding: 0.8rem 1.2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 1.2rem;
+    flex-wrap: wrap;
+  }
+  .stat { }
+  .stat-label { font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  .stat-val { font-size: 1.2rem; font-family: var(--sans); font-weight: 700; color: var(--texthi); }
+  .stat-val span { color: var(--accent); }
+
+  footer {
+    padding: 1.5rem 3rem;
+    border-top: 1px solid var(--border);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  footer a { color: var(--accent2); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-tag">Genealogical Tooling // v1.0</div>
+  <h1>US Names <span>Dataset</span> Generator</h1>
+  <p class="header-sub">
+    Processes SSA birth record archives and US Census surname frequency data into a
+    weighted, phonetically-annotated name corpus for genealogical simulation.
+  </p>
+  <div class="badges">
+    <span class="badge badge-green">SSA 1900–2020</span>
+    <span class="badge badge-blue">Census 2010 Surnames</span>
+    <span class="badge badge-yellow">Runs entirely in browser</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- NOTE -->
+  <div class="warn-box">
+    <strong>ℹ Proposed format extension:</strong>
+    Given-name lines include a <code>sex=M|F|U</code> field (M=male, F=female, U=unisex) not in the original
+    spec, as the simulator requires it for name matching. Remove it trivially via sed/replace if unwanted.
+    Cultural weights for given names are <strong>heuristic-estimated</strong> from name-origin patterns;
+    SSA does not publish ethnicity breakdowns. Surname cultural weights are derived directly from Census racial data.
+    Surname decade weights use the 2010 Census as a static proxy for all decades.
+  </div>
+
+  <!-- STEP 1: SSA -->
+  <div class="step" id="step1">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">SSA Given Names Archive</div>
+    </div>
+    <div class="step-body">
+      <div class="instr">
+        <span class="instr-step">1.</span> Go to
+        <a href="https://www.ssa.gov/oact/babynames/limits.html" target="_blank">ssa.gov/oact/babynames/limits.html</a>
+        and download <code>National data</code> → <strong>names.zip</strong> (~7 MB).<br>
+        <span class="instr-step">2.</span> Upload the zip directly below — no extraction needed.
+        Contains per-year birth counts from 1880 to present.
+      </div>
+      <label><span>names.zip</span> — SSA national baby names archive</label>
+      <div class="file-drop" id="ssaDrop">
+        <input type="file" id="ssaFile" accept=".zip" onchange="onSSAFile(this)">
+        <div class="file-drop-label">
+          <span class="file-icon">📦</span>
+          <div class="file-text">
+            <div class="file-name" id="ssaName">Click or drag to upload names.zip</div>
+            <div class="file-hint" id="ssaHint">SSA national baby names — .zip format</div>
+          </div>
+          <div class="file-size" id="ssaSize"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Census -->
+  <div class="step" id="step2">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Census 2010 Surname Data</div>
+    </div>
+    <div class="step-body">
+      <div class="instr">
+        <span class="instr-step">1.</span> Download
+        <a href="https://www2.census.gov/topics/genealogy/2010surnames/names.zip" target="_blank">
+          Census 2010 surnames names.zip</a> (~4 MB, direct link).<br>
+        <span class="instr-step">2.</span> Extract it — you'll get <code>Names_2010Census.csv</code>.<br>
+        <span class="instr-step">3.</span> Upload that CSV below. Contains 162,000+ surnames with
+        frequency + racial breakdown (Hispanic, Black, API, etc.).
+      </div>
+      <label><span>Names_2010Census.csv</span> — Census 2010 surname frequency file</label>
+      <div class="file-drop" id="censusDrop">
+        <input type="file" id="censusFile" accept=".csv,.txt" onchange="onCensusFile(this)">
+        <div class="file-drop-label">
+          <span class="file-icon">📄</span>
+          <div class="file-text">
+            <div class="file-name" id="censusName">Click or drag to upload Names_2010Census.csv</div>
+            <div class="file-hint" id="censusHint">Census 2010 surnames — .csv format</div>
+          </div>
+          <div class="file-size" id="censusSize"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Options -->
+  <div class="step" id="step3">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Parameters</div>
+    </div>
+    <div class="step-body">
+      <div class="options-grid">
+        <div class="opt-group">
+          <label><span>Max given names</span></label>
+          <input type="number" id="maxGiven" value="2500" min="100" max="10000">
+          <div class="opt-hint">Top N by peak decade birth fraction, split M/F/U</div>
+        </div>
+        <div class="opt-group">
+          <label><span>Max family names</span></label>
+          <input type="number" id="maxFamily" value="15000" min="100" max="100000">
+          <div class="opt-hint">Top N Census surnames by US frequency</div>
+        </div>
+        <div class="opt-group">
+          <label><span>Culture ratio threshold</span></label>
+          <input type="number" id="cultureRatio" value="2.0" min="1.1" max="20" step="0.1">
+          <div class="opt-hint">Show CULTURE@weight only if ratio vs general exceeds this (e.g. 2× = twice as likely)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="btn-row">
+    <button id="processBtn" onclick="startProcessing()" disabled>▶ Generate Dataset</button>
+    <button id="downloadBtn" onclick="downloadOutput()">⬇ Download .txt</button>
+    <span id="processingNote" style="font-size:11px;color:var(--muted);display:none">
+      Processing… this may take 15–60s depending on file sizes.
+    </span>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span id="progressLabel">Ready</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+  </div>
+
+  <!-- STATS -->
+  <div id="statsBar" style="display:none; display:flex;">
+    <div class="stat">
+      <div class="stat-label">Family Names</div>
+      <div class="stat-val" id="statFamily">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Given Names</div>
+      <div class="stat-val" id="statGiven">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Total Lines</div>
+      <div class="stat-val" id="statLines">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">File Size</div>
+      <div class="stat-val" id="statSize">—</div>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div id="logWrap">
+    <div class="log-header">
+      <span>Processing Log</span>
+      <span id="logCount">0 events</span>
+    </div>
+    <div id="log"></div>
+  </div>
+
+  <!-- PREVIEW -->
+  <div id="previewWrap">
+    <div class="preview-header">
+      <span>Output Preview — first 40 lines</span>
+      <span style="color:var(--accent)">✓ Ready to download</span>
+    </div>
+    <pre id="preview"></pre>
+  </div>
+
+</main>
+
+<footer>
+  Sources: <a href="https://www.ssa.gov/oact/babynames/limits.html">SSA Baby Names</a> ·
+  <a href="https://www.census.gov/topics/population/genealogy/data/2010_surnames.html">Census 2010 Surnames</a>
+  · All processing occurs client-side. No data is uploaded to any server.
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// TYPES & CONSTANTS
+// ═══════════════════════════════════════════════════════════════
+
+/** @typedef {{ name: string, sex: 'M'|'F'|'U', decades: Record<number,number>, peakWeight: number }} GivenEntry */
+/** @typedef {{ name: string, generalWeight: number, culturalWeights: Record<string,number> }} FamilyEntry */
+
+const DECADES = [1900,1910,1920,1930,1940,1950,1960,1970,1980,1990,2000,2010,2020];
+
+// 2010 US Census approximate demographic populations
+const GROUP_POPS = {
+  GENERAL: 308_745_538,
+  HISP:     50_477_594,
+  AFAM:     37_685_848,
+  API:      15_214_265,   // Asian/Pacific Islander (Census combines East+South Asian)
+};
+
+// ═══════════════════════════════════════════════════════════════
+// PHONETICS MODULE
+// ═══════════════════════════════════════════════════════════════
+
+/** Count syllables via vowel-cluster heuristic with common exceptions */
+function countSyllables(name) {
+  let n = name.toLowerCase().replace(/[^a-z]/g, '');
+  if (!n) return 1;
+  // Strip silent terminal 'e' (unless word is only vowels)
+  if (n.length > 2 && n.endsWith('e') && !/^[aeiou]+$/.test(n)) {
+    // keep if penultimate is also 'e' (e.g. "lee") or preceded by vowel (e.g. "mae")
+    if (!/[aeiou]e$/.test(n)) n = n.slice(0, -1);
+  }
+  // Special case: 'le' at end usually counts as a syllable
+  const leMatch = name.toLowerCase().match(/le$/);
+  const leBonus = leMatch ? 1 : 0;
+  const groups = n.match(/[aeiouy]+/g);
+  return Math.max(1, (groups ? groups.length : 1) + leBonus - (leMatch ? 1 : 0));
+}
+
+/** Derive the final phonetic sound of the name */
+function getEndingSound(name) {
+  const n = name.toLowerCase().replace(/[^a-z]/g, '');
+  if (!n) return '?';
+
+  const checks = [
+    [/tion$|sion$/, 'n'],     [/ck$/, 'k'],         [/ph$/, 'f'],
+    [/ch$/, 'ch'],            [/tch$/, 'ch'],        [/sh$/, 'sh'],
+    [/th$/, 'th'],            [/ng$/, 'ng'],         [/nk$/, 'nk'],
+    [/gh$/, 'f'],             [/gn$/, 'n'],          [/mn$/, 'n'],
+    [/lle$/, 'l'],
+    [/ley$|lee$|lie$/, 'ee'], [/ery$|ary$/, 'ee'],
+    [/[^aeiou]y$/, 'ee'],     [/ie$/, 'ee'],
+    [/ia$|ea$|oa$/, 'uh'],
+    [/ow$/, 'oh'],            [/ew$/, 'oo'],
+    [/aw$|au$/, 'aw'],        [/ay$|ai$|ey$/, 'ay'],
+    [/oy$|oi$/, 'oy'],
+    [/son$|ton$|don$|den$|man$|ven$|ven$/, 'n'],
+    [/er$|or$|ar$|ur$|ir$/, 'r'],
+    [/le$/, 'l'],             [/el$/, 'l'],
+    [/[aeiou]$/, null],       // fallthrough to vowel map
+  ];
+
+  for (const [re, sound] of checks) {
+    if (re.test(n)) {
+      if (sound !== null) return sound;
+      break;
+    }
+  }
+  const last = n[n.length - 1];
+  const vowelMap = { a:'ah', e:'ee', i:'ee', o:'oh', u:'oo' };
+  return vowelMap[last] ?? last;
+}
+
+/** Determine primary stress pattern */
+function getStress(name) {
+  const syl = countSyllables(name);
+  if (syl === 1) return 'INITIAL';
+  const n = name.toLowerCase();
+  // French / Romance final-stress endings
+  if (/ette$|elle$|ise$|ique$|eau$|eux$|ette$/.test(n)) return 'FINAL';
+  // Certain suffix patterns that land stress on last syllable
+  if (syl === 2 && /[aeiou]{2}[^aeiou]+$/.test(n) && /^[^aeiou]/.test(n)) return 'INITIAL';
+  if (syl === 2) return 'INITIAL';
+  if (syl >= 4)  return 'MIXED';
+  // 3-syllable: initial unless ending strongly suggests otherwise
+  return /[aeiou]$/.test(n) ? 'INITIAL' : 'MIXED';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NICKNAME DICTIONARY  (knowledge-based, GivenName → [[nick, weight], …])
+// ═══════════════════════════════════════════════════════════════
+const NICKNAMES = {
+  // Male
+  'Alexander':   [['Alex',0.50],['Al',0.10],['Alec',0.15],['Xander',0.08]],
+  'William':     [['Bill',0.35],['Will',0.30],['Billy',0.15],['Liam',0.08]],
+  'Robert':      [['Bob',0.35],['Rob',0.25],['Bobby',0.15],['Robbie',0.08]],
+  'James':       [['Jim',0.35],['Jimmy',0.12],['Jamie',0.10]],
+  'Richard':     [['Rick',0.30],['Rich',0.15],['Dick',0.18],['Ricky',0.12]],
+  'Charles':     [['Charlie',0.30],['Chuck',0.20],['Chas',0.05]],
+  'Michael':     [['Mike',0.55],['Mikey',0.08],['Mick',0.05]],
+  'Thomas':      [['Tom',0.40],['Tommy',0.15],['Thom',0.05]],
+  'Christopher': [['Chris',0.55],['Kit',0.04],['Topher',0.04]],
+  'Anthony':     [['Tony',0.40],['Ant',0.08]],
+  'Joseph':      [['Joe',0.45],['Joey',0.12]],
+  'Matthew':     [['Matt',0.50],['Matty',0.10]],
+  'Daniel':      [['Dan',0.35],['Danny',0.18]],
+  'David':       [['Dave',0.45],['Davey',0.06]],
+  'Andrew':      [['Andy',0.35],['Drew',0.28]],
+  'Jonathan':    [['Jon',0.30],['Johnny',0.15],['Jonny',0.10]],
+  'Benjamin':    [['Ben',0.45],['Benny',0.10],['Benji',0.10]],
+  'Nicholas':    [['Nick',0.50],['Nicky',0.15],['Nico',0.08]],
+  'Samuel':      [['Sam',0.50],['Sammy',0.12]],
+  'Timothy':     [['Tim',0.50],['Timmy',0.12]],
+  'Edward':      [['Ed',0.28],['Eddie',0.20],['Ted',0.15],['Ned',0.06]],
+  'Stephen':     [['Steve',0.50],['Stevie',0.10]],
+  'Steven':      [['Steve',0.50],['Stevie',0.10]],
+  'Patrick':     [['Pat',0.35],['Paddy',0.10],['Rick',0.05]],
+  'Kenneth':     [['Ken',0.45],['Kenny',0.22]],
+  'Joshua':      [['Josh',0.58]],
+  'Jacob':       [['Jake',0.38]],
+  'Frederick':   [['Fred',0.45],['Freddie',0.20],['Fritz',0.08]],
+  'Lawrence':    [['Larry',0.45],['Laurie',0.15]],
+  'Theodore':    [['Ted',0.30],['Theo',0.32],['Teddy',0.20]],
+  'Gerald':      [['Gerry',0.28],['Jerry',0.22]],
+  'Raymond':     [['Ray',0.48]],
+  'Donald':      [['Don',0.40],['Donnie',0.18]],
+  'Ronald':      [['Ron',0.42],['Ronnie',0.18]],
+  'Harold':      [['Harry',0.35],['Hal',0.22]],
+  'Albert':      [['Al',0.35],['Bert',0.28]],
+  'Herbert':     [['Herb',0.45],['Bert',0.20]],
+  'Walter':      [['Walt',0.28]],
+  'Arthur':      [['Art',0.38]],
+  'Eugene':      [['Gene',0.48]],
+  'Leonard':     [['Len',0.32],['Leo',0.22],['Lenny',0.18]],
+  'Francis':     [['Frank',0.32],['Fran',0.15]],
+  'Henry':       [['Hank',0.30],['Harry',0.05]],
+  'Ernest':      [['Ernie',0.38]],
+  'Louis':       [['Lou',0.38]],
+  'Russell':     [['Russ',0.40]],
+  'Gregory':     [['Greg',0.52]],
+  'Douglas':     [['Doug',0.52]],
+  'Jeffrey':     [['Jeff',0.58]],
+  'Peter':       [['Pete',0.42]],
+  'Nathan':      [['Nate',0.38]],
+  'Zachary':     [['Zach',0.50],['Zack',0.22]],
+  'Christian':   [['Chris',0.38]],
+  'Sebastian':   [['Seb',0.30],['Bastian',0.15]],
+  'Nathaniel':   [['Nate',0.32],['Nat',0.18]],
+  'Maximilian':  [['Max',0.58],['Maxie',0.08]],
+  'Maxwell':     [['Max',0.58]],
+  'Dominic':     [['Dom',0.38],['Nic',0.12]],
+  'Ezekiel':     [['Zeke',0.48]],
+  'Jeremiah':    [['Jerry',0.22],['Jeremy',0.18]],
+  'Bartholomew': [['Bart',0.48],['Barry',0.18]],
+  'Cornelius':   [['Neil',0.28],['Corny',0.12]],
+  'Edmund':      [['Ed',0.32],['Eddie',0.20]],
+  'Reginald':    [['Reg',0.28],['Reggie',0.30]],
+  'Clarence':    [['Clare',0.10]],
+  'Lawrence':    [['Larry',0.45],['Laurie',0.15]],
+  'Geoffrey':    [['Geoff',0.52],['Jeff',0.15]],
+  'Archibald':   [['Arch',0.25],['Archie',0.45]],
+  // Female
+  'Elizabeth':   [['Liz',0.28],['Beth',0.20],['Eliza',0.14],['Betty',0.18],['Lisa',0.18],['Libby',0.10],['Bette',0.06]],
+  'Katherine':   [['Kate',0.30],['Kathy',0.28],['Katie',0.22],['Kat',0.10],['Kay',0.12]],
+  'Catherine':   [['Cat',0.10],['Cathy',0.28],['Kate',0.22],['Kay',0.12]],
+  'Margaret':    [['Maggie',0.22],['Meg',0.14],['Peggy',0.20],['Marge',0.10],['Rita',0.08]],
+  'Dorothy':     [['Dot',0.20],['Dottie',0.15],['Dora',0.08]],
+  'Patricia':    [['Pat',0.30],['Patti',0.20],['Patty',0.18],['Tricia',0.10]],
+  'Barbara':     [['Barb',0.22],['Barbie',0.14],['Babs',0.10]],
+  'Deborah':     [['Deb',0.30],['Debbie',0.38]],
+  'Jennifer':    [['Jen',0.38],['Jenny',0.22]],
+  'Christina':   [['Chris',0.28],['Tina',0.38],['Chrissy',0.14]],
+  'Christine':   [['Chris',0.30],['Chrissy',0.14],['Tina',0.10]],
+  'Rebecca':     [['Becca',0.30],['Becky',0.38],['Bec',0.08]],
+  'Stephanie':   [['Steph',0.42],['Stevie',0.04]],
+  'Samantha':    [['Sam',0.42],['Sammie',0.14],['Sami',0.10]],
+  'Jacqueline':  [['Jackie',0.48],['Jacque',0.10]],
+  'Josephine':   [['Jo',0.30],['Josie',0.32],['Fifi',0.04]],
+  'Kathleen':    [['Kathy',0.30],['Kate',0.14],['Kay',0.14]],
+  'Virginia':    [['Ginny',0.26],['Ginger',0.10],['Virgie',0.08]],
+  'Susan':       [['Sue',0.42],['Susie',0.22]],
+  'Judith':      [['Judy',0.48],['Jude',0.10]],
+  'Pamela':      [['Pam',0.52],['Pammy',0.08]],
+  'Sandra':      [['Sandy',0.48],['Sandi',0.14]],
+  'Frances':     [['Fran',0.30],['Frannie',0.14],['Fannie',0.10]],
+  'Beverly':     [['Bev',0.42]],
+  'Evelyn':      [['Evie',0.22],['Eve',0.14]],
+  'Charlotte':   [['Charlie',0.14],['Char',0.10],['Lottie',0.12],['Lotte',0.06]],
+  'Eleanor':     [['Ellie',0.25],['Nell',0.16],['Nora',0.10]],
+  'Abigail':     [['Abby',0.48],['Abbie',0.18]],
+  'Victoria':    [['Vicky',0.28],['Vicki',0.22],['Tori',0.20],['Vic',0.08]],
+  'Veronica':    [['Ronnie',0.14],['Vera',0.14],['Roni',0.10]],
+  'Alexandra':   [['Alex',0.35],['Alexa',0.20],['Lexie',0.12],['Ali',0.10]],
+  'Penelope':    [['Penny',0.42],['Nell',0.08],['Pen',0.12]],
+  'Isabella':    [['Izzy',0.30],['Bella',0.42],['Isa',0.10]],
+  'Sophia':      [['Sophie',0.32],['Sophy',0.04]],
+  'Olivia':      [['Liv',0.26],['Livvy',0.10]],
+  'Emily':       [['Em',0.10],['Emmie',0.16]],
+  'Madison':     [['Maddie',0.48],['Maddy',0.20],['Madi',0.14]],
+  'Kimberly':    [['Kim',0.58],['Kimmy',0.10]],
+  'Michelle':    [['Shell',0.10],['Shelly',0.20],['Mich',0.04]],
+  'Nicole':      [['Nicki',0.14],['Nikki',0.20],['Cole',0.04]],
+  'Angela':      [['Angie',0.42]],
+  'Melissa':     [['Mel',0.30],['Missy',0.20],['Lissa',0.10]],
+  'Jessica':     [['Jess',0.42],['Jessie',0.25]],
+  'Amanda':      [['Mandy',0.38]],
+  'Ashley':      [['Ash',0.22]],
+  'Cynthia':     [['Cindy',0.52]],
+  'Tiffany':     [['Tiff',0.32],['Tiffie',0.08]],
+  'Lillian':     [['Lily',0.26],['Lil',0.20],['Lillie',0.14]],
+  'Florence':    [['Flo',0.32],['Florrie',0.10]],
+  'Mildred':     [['Millie',0.30],['Milly',0.15]],
+  'Carolyn':     [['Carrie',0.22],['Carol',0.28]],
+  'Theresa':     [['Terri',0.26],['Terry',0.14],['Tess',0.10]],
+  'Natalie':     [['Nat',0.20],['Natty',0.08]],
+  'Alexis':      [['Alex',0.35],['Lexi',0.26]],
+  'Brittany':    [['Brit',0.20],['Britt',0.22]],
+  'Megan':       [['Meg',0.38]],
+  'Laura':       [['Laurie',0.20]],
+  'Genevieve':   [['Ginny',0.14],['Vivi',0.10],['Genny',0.10]],
+  'Anastasia':   [['Ana',0.22],['Stacy',0.26],['Tasia',0.10]],
+  'Priscilla':   [['Pris',0.18],['Cilla',0.26]],
+  'Constance':   [['Connie',0.48]],
+  'Bernadette':  [['Bernie',0.22],['Berni',0.18]],
+  'Guadalupe':   [['Lupe',0.48],['Lupita',0.26]],
+  'Antoinette':  [['Toni',0.38],['Nettie',0.18]],
+  'Rosemary':    [['Rose',0.30],['Rosie',0.26]],
+  'Wilhelmina':  [['Billie',0.22],['Mina',0.26],['Willie',0.10]],
+  'Geraldine':   [['Gerry',0.26],['Gerri',0.18]],
+  'Rachel':      [['Rach',0.18]],
+  'Rachel':      [['Rach',0.18]],
+};
+
+// ═══════════════════════════════════════════════════════════════
+// CULTURAL GIVEN-NAME HEURISTICS
+// ═══════════════════════════════════════════════════════════════
+
+// Known cultural name sets for lookup (faster than regex for large lists)
+const CULTURE_GIVEN_SETS = {
+  HISP: new Set([
+    'Luis','Carlos','Juan','Maria','Rosa','Jose','Miguel','Ana','Carmen','Diego',
+    'Sofia','Alejandro','Gabriela','Valentina','Isabella','Camila','Luciana','Valeria',
+    'Natalia','Daniela','Fernanda','Rodrigo','Andres','Sergio','Fernando','Pablo',
+    'Javier','Eduardo','Ricardo','Marco','Pedro','Rafael','Santiago','Nicolas','Emilio',
+    'Mateo','Sebastian','Lucia','Elena','Adriana','Claudia','Monica','Catalina','Paola',
+    'Viviana','Mariana','Veronica','Lorena','Patricia','Beatriz','Angela','Gloria',
+    'Carolina','Liliana','Sandra','Diana','Marcela','Alejandra','Marisol','Dolores',
+    'Esperanza','Pilar','Concepcion','Guadalupe','Lupe','Graciela','Araceli','Leticia',
+    'Rocio','Blanca','Consuelo','Yolanda','Miriam','Luz','Alicia','Raquel','Estela',
+    'Irma','Cecilia','Martha','Eva','Norma','Teresa','Silvia','Sonia','Cristina',
+    'Julia','Isabel','Carla','Nadia','Erica','Brenda','Karina','Ramon','Tomas',
+    'Manuel','Roberto','Jorge','Antonio','Enrique','Francisco','Victor','Armando',
+    'Alfredo','Alberto','Arturo','Gustavo','Jesus','Cesar','Raul','Ernesto','Hector',
+    'Ruben','Jaime','Mario','Omar','Angel','Mario','Fabian','Ivan','Adrian','Andres',
+    'Gabriela','Yesenia','Maribel','Rosario','Guadalupe','Aracely','Yolanda','Esmeralda',
+    'Vanessa','Daisy','Jasmine','Rosa','Maria','Elena','Carmen','Ana','Isabel',
+    'Esther','Rosario','Lidia','Norma','Dora','Olga','Claudia','Patricia','Laura'
+  ]),
+  AFAM: new Set([
+    'Deshawn','Marquis','Darius','Treyvon','Tyrone','Jerome','DeAndre','Jamal',
+    'Malik','Kwame','Terrell','Alonzo','Deon','Lamar','Jalen','Trayvon','Kevon',
+    'Dashawn','Demetrius','Montez','Devonte','Devontae','LeBron','Lebron',
+    'Shaniqua','Latasha','Lakeisha','Tamika','Shanice','Tanisha','Keisha','Aisha',
+    'Nakia','Nikesha','Deja','Destiny','Aaliyah','Imani','Ebony','Jasmine','Essence',
+    'Tiara','Tiana','Monique','Denise','Rochelle','Latoya','Latrice','Latasha',
+    'Takeisha','Rhonda','Yolanda','Tonya','Nichelle','Shenika','Antwoine','Daquan',
+    'Rashaun','Rasheed','Rakim','Shaquille','Shaquon','Tavon','Tavion','Kendrick',
+    'Kendall','Courtney','Markell','Marcell','Marcel','Darnell','Dwayne','Donte',
+    'Kadeem','Kareem','Hakeem','Shareef','Aquil','Amari','Amere','Jamari','Jaylen'
+  ]),
+  JEWISH: new Set([
+    'Aaron','Abraham','Adam','Benjamin','Eli','Elijah','Emanuel','Ethan','Ezra',
+    'Gabriel','Gideon','Isaac','Isaiah','Joel','Judah','Levi','Micah','Moses',
+    'Solomon','Tobias','Uri','Zacharias','Miriam','Deborah','Esther','Hannah',
+    'Judith','Leah','Naomi','Rachel','Rebekah','Ruth','Sarah','Tamar','Dinah',
+    'Abigail','Eve','Aliza','Avital','Bracha','Chana','Dina','Dvorah','Gila',
+    'Ilana','Michal','Nili','Orli','Penina','Rivka','Ronit','Shoshana','Talia',
+    'Yael','Yaffa','Avi','Avraham','Baruch','Binyamin','Dov','Eitan','Elan',
+    'Gad','Gilad','Ilan','Itai','Kobi','Liron','Matan','Natan','Noam','Ori',
+    'Oren','Ron','Roni','Shaul','Shimon','Shlomo','Tomer','Yaniv','Yonatan',
+    'Yosef','Yuval','Moishe','Menachem','Nachman','Chaim','Devorah','Leah',
+    'Rivka','Chana','Yente','Fruma','Golda','Shprintze','Zelik','Velvel'
+  ]),
+  ITALIAN: new Set([
+    'Giovanni','Giuseppe','Antonio','Francesco','Mario','Luigi','Marco','Luca',
+    'Matteo','Alessandro','Lorenzo','Giacomo','Enzo','Vito','Salvatore','Carmine',
+    'Pasquale','Angelo','Bruno','Gino','Rocco','Sal','Gianna','Francesca',
+    'Rosa','Teresa','Angela','Lucia','Carmela','Concetta','Giuseppina','Antonella',
+    'Chiara','Valentina','Elena','Giulia','Alessia','Federica','Claudia','Elisa',
+    'Silvia','Patrizia','Roberta','Cristina','Daniela','Monica','Paola','Stefania',
+    'Giovanna','Rosaria','Nunzia','Assunta','Immacolata','Filomena','Carmelo',
+    'Rosario','Gaetano','Benedetto','Raffaele','Bernardo','Cosimo','Donato',
+    'Emanuele','Fabrizio','Giorgio','Guido','Italo','Nicola','Orazio','Renato'
+  ]),
+  IRISH: new Set([
+    'Sean','Seamus','Declan','Brendan','Patrick','Brigid','Siobhan','Aoife','Ciara',
+    'Niamh','Caoimhe','Fionnuala','Caitlin','Deirdre','Roisin','Aine','Orla',
+    'Grainne','Maeve','Eileen','Colleen','Nora','Kathleen','Maureen','Bernadette',
+    'Sinead','Assumpta','Brid','Caitriona','Clodagh','Eithne','Etain','Fiona',
+    'Ide','Meadhbh','Muireann','Nuala','Oonagh','Sorcha','Una','Conn','Conor',
+    'Connor','Cormac','Eamonn','Eamon','Enda','Fiachra','Fergus','Finbar','Fintan',
+    'Gareth','Garrett','Liam','Kevin','Kieran','Killian','Lorcan','Oisin','Padraig',
+    'Ronan','Ruairi','Rory','Tadhg','Tiernan'
+  ]),
+  SCAND: new Set([
+    'Lars','Erik','Bjorn','Sven','Gunnar','Ingrid','Astrid','Sigrid','Helga','Freya',
+    'Liv','Thorsten','Magnus','Olaf','Kristian','Anders','Per','Nils','Axel','Gustaf',
+    'Rolf','Harald','Leif','Ragnar','Greta','Sigrun','Dagmar','Alfhild','Ase','Aud',
+    'Gudrun','Gyda','Hilde','Ragnhild','Randi','Solveig','Thora','Vigdis','Aase',
+    'Britt','Gerd','Guri','Kari','Marit','Sissel','Torunn','Berit','Dagny','Eldrid',
+    'Frida','Grete','Hanna','Inger','Jorunn','Laila','Lise','Mette','Silje','Stine',
+    'Tonje','Turid','Unni','Vibeke','Bjorg','Lovise','Anette','Birte','Else','Karoline'
+  ]),
+  EEURO: new Set([
+    'Alexei','Aleksei','Anatoly','Andrei','Arkady','Bogdan','Boris','Dmitri','Fyodor',
+    'Gennady','Igor','Ivan','Kirill','Konstantin','Leonid','Mikhail','Nikolai','Oleg',
+    'Pavel','Pyotr','Rodion','Ruslan','Sergei','Timur','Vadim','Valentin','Vasily',
+    'Viktor','Vladimir','Vladislav','Yuri','Anastasia','Dasha','Elena','Galina','Irina',
+    'Katya','Ksenia','Larissa','Ludmila','Marina','Natasha','Natalya','Olga','Oksana',
+    'Polina','Raisa','Sasha','Svetlana','Tamara','Tatiana','Valentina','Valeria','Vera',
+    'Xenia','Yelena','Zoya','Darya','Elvira','Lena','Lidia','Liya','Masha','Mila','Nina',
+    'Sonya','Tanya','Zhenya','Wojciech','Stanislaw','Miroslaw','Zbigniew','Wieslaw',
+    'Tadeusz','Ryszard','Czeslaw','Henryk','Kazimierz','Mieczyslaw','Grzegorz',
+    'Krzysztof','Leszek','Marek','Piotr','Waldemar','Wlodzimierz'
+  ]),
+  ARABIC: new Set([
+    'Mohammed','Muhammad','Ahmad','Omar','Ali','Hassan','Hussein','Ibrahim','Yusuf',
+    'Khalid','Tariq','Samir','Karim','Rami','Zaid','Amir','Jamal','Kareem','Nasser',
+    'Sami','Walid','Faisal','Rashid','Bilal','Hamid','Ayman','Basim','Dawud','Fahad',
+    'Hamza','Imad','Jabir','Khalil','Layth','Mahdi','Nabil','Osama','Qasim','Riad',
+    'Salim','Talib','Umar','Wajid','Yahya','Zakariya','Rana','Ranya','Fatima','Amira',
+    'Laila','Nadia','Samira','Zainab','Aisha','Khadija','Yasmin','Maryam','Salma',
+    'Hana','Dina','Huda','Iman','Leila','Lina','Noor','Rania','Rima','Sahar','Sana',
+    'Suha','Wafa','Yara','Mariam','Asma','Rim','Hajer','Ilham','Noura','Shaza','Manar'
+  ]),
+  EASIAN: new Set([
+    'Wei','Ming','Fang','Lei','Hui','Ling','Jing','Jun','Qian','Yan','Yun','Mei','Na',
+    'Dan','Yao','Bo','Yu','Xin','Hua','Hao','Chen','Liang','Feng','Peng','Gang','Jian',
+    'Kun','Lin','Long','Rui','Sheng','Tao','Wen','Xiang','Xiao','Yang','Zhen','Zhong',
+    'Ai','Bing','Cai','Cheng','Da','Di','Fu','Guo','He','Hong','Ji','Jia','Jiang','Jin',
+    'Lan','Luo','Ni','Ning','Pan','Qi','Qing','Ran','Ren','Sha','Shan','Shao','Shi',
+    'Shu','Si','Song','Su','Tan','Tang','Tian','Ting','Tu','Wan','Wang','Xia','Xue',
+    'Yi','Yong','You','Yuan','Zeng','Zhang','Zhao','Zhi','Zhu','Zi','Dong',
+    'Jae','Min','Sun','Young','Hyun','Ji','Soo','Jin','Sang','Ki','Tae','Seung',
+    'Woo','Sung','Yong','Chang','Chul','Ho','Kyu','Myung','Pil','Ryun','Seon',
+    'Akira','Hiroshi','Kenji','Taro','Yuki','Hana','Yuna','Sakura','Mizuki','Aiko',
+    'Keiko','Yoko','Emi','Eri','Maki','Nami','Nana','Riko','Rina','Saki','Yui',
+    'Haruki','Hayato','Kazuya','Kento','Kohei','Masaki','Naoto','Ryo','Ryota','Shinya',
+    'Takeshi','Taiki','Yuta'
+  ]),
+  SASIAN: new Set([
+    'Aditya','Aarav','Advait','Akash','Amit','Anil','Arjun','Aryan','Ashok','Deepak',
+    'Dev','Dhruv','Gaurav','Gopal','Hemant','Inder','Ishaan','Jay','Kiran','Krishna',
+    'Kumar','Manish','Mohit','Naveen','Nikhil','Nitin','Pankaj','Pradeep','Pranav',
+    'Prasad','Prateek','Rahul','Raj','Rajesh','Rakesh','Ram','Ramesh','Ravi','Rohit',
+    'Rohan','Sanjay','Santosh','Saurabh','Shiv','Shyam','Suresh','Tushar','Uday',
+    'Varun','Vijay','Vikram','Vineet','Vikas','Vishal','Vivek','Aishwarya','Amita',
+    'Amrita','Anita','Anjali','Asha','Deepika','Devi','Divya','Geeta','Gita','Jaya',
+    'Kajal','Kanchan','Kavita','Lata','Meenakshi','Meera','Mita','Nandini','Neha',
+    'Nisha','Padma','Pallavi','Pooja','Preethi','Preeti','Priya','Radha','Rekha',
+    'Rina','Ritu','Sakshi','Sangeeta','Sanjana','Seema','Sharmila','Shobha','Shreya',
+    'Shweta','Sita','Sonal','Sunita','Swati','Tanisha','Usha','Vandana','Vaishali',
+    'Veena','Vidya','Yasmin'
+  ]),
+};
+
+/** Returns cultural weight overrides for a given name given its general weight */
+function estimateCulturalWeightsGiven(name, generalWeight) {
+  const result = {};
+  for (const [code, nameSet] of Object.entries(CULTURE_GIVEN_SETS)) {
+    if (nameSet.has(name)) {
+      // Strongly cultural name: boost ~4× for that culture
+      result[code] = generalWeight * 4.0;
+    }
+  }
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SSA DATA PROCESSOR
+// ═══════════════════════════════════════════════════════════════
+
+/** @returns {Promise<GivenEntry[]>} */
+async function processSSA(file, maxGiven, logFn, progressFn) {
+  logFn('info', `Loading SSA zip (${(file.size/1024/1024).toFixed(1)} MB)…`);
+
+  const zip = await JSZip.loadAsync(file);
+  // { sex → { name → { decade → count } } }
+  const decData = { M: {}, F: {} };
+  const decTotals = { M: {}, F: {} };
+
+  const entries = Object.entries(zip.files).filter(([fn]) => /yob\d{4}\.txt$/i.test(fn));
+  logFn('info', `Found ${entries.length} yearly files in zip.`);
+  if (entries.length === 0) throw new Error('No yobYYYY.txt files found. Is this the SSA names.zip?');
+
+  let done = 0;
+  for (const [filename, entry] of entries) {
+    const m = filename.match(/yob(\d{4})\.txt/i);
+    if (!m) continue;
+    const year = +m[1];
+    if (year < 1900 || year > 2029) { done++; continue; }
+    const decade = Math.floor(year / 10) * 10;
+    if (decade > 2020) { done++; continue; }
+
+    const text = await entry.async('string');
+    for (const line of text.split('\n')) {
+      const parts = line.trim().split(',');
+      if (parts.length < 3) continue;
+      const [rawName, sex, cStr] = parts;
+      const name = rawName.trim();
+      const count = +cStr.trim();
+      if (!name || !decData[sex] || isNaN(count) || count <= 0) continue;
+
+      decData[sex][name] = decData[sex][name] || {};
+      decData[sex][name][decade] = (decData[sex][name][decade] || 0) + count;
+      decTotals[sex][decade] = (decTotals[sex][decade] || 0) + count;
+    }
+    done++;
+    progressFn(done / entries.length * 45);
+  }
+
+  logFn('info', `Parsed ${done} year files → ${Object.keys(decData.M).length} M names, ${Object.keys(decData.F).length} F names.`);
+
+  // Collect all unique names
+  const allNames = new Set([...Object.keys(decData.M), ...Object.keys(decData.F)]);
+  const nameEntries = [];
+
+  for (const name of allNames) {
+    const mDec = decData.M[name] || {};
+    const fDec = decData.F[name] || {};
+    const mTotal = Object.values(mDec).reduce((a,b)=>a+b, 0);
+    const fTotal = Object.values(fDec).reduce((a,b)=>a+b, 0);
+    const grand = mTotal + fTotal;
+    if (grand === 0) continue;
+
+    // Sex classification: <20% minority → classified; otherwise unisex
+    const minority = Math.min(mTotal, fTotal);
+    let sex = 'U';
+    if (minority / grand < 0.20) sex = mTotal >= fTotal ? 'M' : 'F';
+
+    // Compute per-decade birth fractions
+    const decades = {};
+    const allDecs = new Set([...Object.keys(mDec), ...Object.keys(fDec)]);
+    for (const dec of allDecs) {
+      const d = +dec;
+      const mc = mDec[d] || 0;
+      const fc = fDec[d] || 0;
+      const mt = decTotals.M[d] || 1;
+      const ft = decTotals.F[d] || 1;
+
+      let w;
+      if (sex === 'M')      w = mc > 0 ? mc / mt : 0;
+      else if (sex === 'F') w = fc > 0 ? fc / ft : 0;
+      else                  w = ((mc>0?mc/mt:0) + (fc>0?fc/ft:0)) / 2;
+
+      if (w > 0) decades[d] = w;
+    }
+
+    const peakWeight = Object.values(decades).reduce((a,b)=>Math.max(a,b), 0);
+    if (peakWeight < 0.0001) continue; // below 0.01% threshold
+
+    nameEntries.push({ name, sex, decades, peakWeight });
+  }
+
+  nameEntries.sort((a,b) => b.peakWeight - a.peakWeight);
+  const top = nameEntries.slice(0, maxGiven);
+  logFn('info', `Selected top ${top.length} given names by peak birth fraction.`);
+  return top;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CENSUS SURNAME PROCESSOR
+// ═══════════════════════════════════════════════════════════════
+
+/** @returns {Promise<FamilyEntry[]>} */
+async function processCensus(file, maxFamily, logFn, progressFn) {
+  logFn('info', `Reading Census surname file (${(file.size/1024).toFixed(0)} KB)…`);
+  const text = await file.text();
+  const rawLines = text.split('\n');
+  if (rawLines.length < 2) throw new Error('Census CSV appears empty or unreadable.');
+
+  // Detect header
+  let dataStart = 0;
+  let cols = { name:0, count:2, pctwhite:5, pctblack:6, pctapi:7, pctaind:8, pct2:9, pcthisp:10 };
+  const firstLine = rawLines[0].toLowerCase();
+  if (firstLine.includes('name')) {
+    const hdrs = firstLine.split(',').map(h=>h.trim().replace(/"/g,''));
+    const fi = (patterns) => hdrs.findIndex(h => patterns.some(p=>h.includes(p)));
+    cols.name     = fi(['name']);
+    cols.count    = fi(['count']);
+    cols.pctwhite = fi(['pctwhite','pct_white','white']);
+    cols.pctblack = fi(['pctblack','pct_black','black']);
+    cols.pctapi   = fi(['pctapi','pct_api','api']);
+    cols.pctaind  = fi(['pctaindian','pct_ai','aindian']);
+    cols.pct2     = fi(['pct2prace','pct_2','2prace']);
+    cols.pcthisp  = fi(['pcthispanic','pct_hisp','hispanic']);
+    dataStart = 1;
+    logFn('info', `Detected CSV header: name@${cols.name}, count@${cols.count}, hisp@${cols.pcthisp}`);
+  }
+
+  const parsePct = v => {
+    if (!v || v.trim() === '(S)' || v.trim() === 'S') return null;
+    const n = parseFloat(v);
+    return isNaN(n) ? null : n / 100;
+  };
+
+  const entries = [];
+  const US = GROUP_POPS.GENERAL;
+
+  for (let i = dataStart; i < rawLines.length; i++) {
+    const row = rawLines[i].split(',').map(c=>c.trim().replace(/"/g,''));
+    if (row.length < 6) continue;
+
+    const rawName = row[cols.name];
+    if (!rawName || rawName.toUpperCase() === 'ALL OTHER NAMES') continue;
+
+    const count = parseInt(row[cols.count]);
+    if (isNaN(count) || count <= 0) continue;
+
+    const pctblack = parsePct(row[cols.pctblack]);
+    const pctapi   = parsePct(row[cols.pctapi]);
+    const pcthisp  = parsePct(row[cols.pcthisp]);
+
+    const generalWeight = count / US;
+    const culturalWeights = {};
+
+    if (pcthisp !== null) {
+      culturalWeights['HISP'] = (count * pcthisp) / GROUP_POPS.HISP;
+    }
+    if (pctblack !== null) {
+      culturalWeights['AFAM'] = (count * pctblack) / GROUP_POPS.AFAM;
+    }
+    if (pctapi !== null) {
+      // Census combines East+South Asian under API; we tag as EASIAN
+      culturalWeights['EASIAN'] = (count * pctapi) / GROUP_POPS.API;
+    }
+
+    // Title-case the name
+    const name = rawName.charAt(0).toUpperCase() + rawName.slice(1).toLowerCase();
+    entries.push({ name, generalWeight, culturalWeights });
+
+    if (i % 5000 === 0) progressFn(45 + (i / rawLines.length) * 35);
+  }
+
+  entries.sort((a,b) => b.generalWeight - a.generalWeight);
+  const top = entries.slice(0, maxFamily);
+  logFn('info', `Selected top ${top.length} family names.`);
+  return top;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// OUTPUT FORMATTER
+// ═══════════════════════════════════════════════════════════════
+
+function fmt(w) {
+  if (w <= 0) return '0';
+  if (w >= 0.001) return w.toFixed(6).replace(/\.?0+$/, '');
+  return w.toExponential(3);
+}
+
+/** @param {FamilyEntry} entry */
+function formatFamily(entry, cultureRatio) {
+  const { name, generalWeight: gw, culturalWeights: cw } = entry;
+  const syl = countSyllables(name);
+  const end = getEndingSound(name);
+  const str = getStress(name);
+
+  const decParts = DECADES.map(d => {
+    let part = `${d}:${fmt(gw)}`;
+    for (const [code, w] of Object.entries(cw)) {
+      if (w <= 0) continue;
+      const ratio = gw > 0 ? w / gw : Infinity;
+      if (ratio > cultureRatio || ratio < 1/cultureRatio) {
+        part += `|${code}@${fmt(w)}`;
+      }
+    }
+    return part;
+  });
+
+  return `"${name}" syllables=${syl} ending="${end}" stress=${str} ${decParts.join(' ')}`;
+}
+
+/** @param {GivenEntry} entry */
+function formatGiven(entry, cultureRatio) {
+  const { name, sex, decades } = entry;
+  const syl = countSyllables(name);
+  const end = getEndingSound(name);
+  const str = getStress(name);
+
+  const nicks = NICKNAMES[name] || [];
+  let nameField = `"${name}"`;
+  for (const [nick, w] of nicks) nameField += `|"${nick}"@${fmt(w)}`;
+
+  // Avg weight for cultural estimation
+  const vals = Object.values(decades);
+  const avgW = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
+  const cw = estimateCulturalWeightsGiven(name, avgW);
+
+  const decParts = [];
+  for (const d of DECADES) {
+    const gw = decades[d];
+    if (!gw) continue;
+    let part = `${d}:${fmt(gw)}`;
+    for (const [code, w] of Object.entries(cw)) {
+      const ratio = gw > 0 ? w / gw : 0;
+      if (ratio > cultureRatio) part += `|${code}@${fmt(w)}`;
+    }
+    decParts.push(part);
+  }
+
+  return `${nameField} sex=${sex} syllables=${syl} ending="${end}" stress=${str} ${decParts.join(' ')}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UI CONTROLLER
+// ═══════════════════════════════════════════════════════════════
+
+let _outputText = null;
+let _logCount = 0;
+
+function log(level, msg) {
+  _logCount++;
+  const wrap = document.getElementById('logWrap');
+  const el   = document.getElementById('log');
+  wrap.style.display = 'block';
+  const ts = new Date().toLocaleTimeString('en',{hour12:false});
+  const div = document.createElement('div');
+  div.className = `log-line log-${level}`;
+  div.innerHTML = `<span class="log-time">${ts}</span><span class="log-msg">${msg}</span>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  document.getElementById('logCount').textContent = `${_logCount} events`;
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progressFill').style.width = `${Math.min(100,pct)}%`;
+  document.getElementById('progressPct').textContent = `${Math.round(pct)}%`;
+  if (label) document.getElementById('progressLabel').textContent = label;
+}
+
+function onSSAFile(input) {
+  const f = input.files[0];
+  if (!f) return;
+  document.getElementById('ssaName').textContent = f.name;
+  document.getElementById('ssaHint').textContent = 'SSA national baby names — ready';
+  document.getElementById('ssaSize').textContent = `${(f.size/1024/1024).toFixed(1)} MB`;
+  document.getElementById('ssaDrop').classList.add('has-file');
+  document.getElementById('step1').classList.add('complete');
+  checkReady();
+}
+
+function onCensusFile(input) {
+  const f = input.files[0];
+  if (!f) return;
+  document.getElementById('censusName').textContent = f.name;
+  document.getElementById('censusHint').textContent = 'Census surnames — ready';
+  document.getElementById('censusSize').textContent = `${(f.size/1024).toFixed(0)} KB`;
+  document.getElementById('censusDrop').classList.add('has-file');
+  document.getElementById('step2').classList.add('complete');
+  checkReady();
+}
+
+function checkReady() {
+  const ssaOk     = document.getElementById('ssaFile').files.length > 0;
+  const censusOk  = document.getElementById('censusFile').files.length > 0;
+  document.getElementById('processBtn').disabled = !(ssaOk && censusOk);
+}
+
+async function startProcessing() {
+  document.getElementById('processBtn').disabled = true;
+  document.getElementById('downloadBtn').style.display = 'none';
+  document.getElementById('previewWrap').style.display = 'none';
+  document.getElementById('statsBar').style.display = 'none';
+  document.getElementById('processingNote').style.display = 'inline';
+  _outputText = null;
+  setProgress(0, 'Starting…');
+
+  const maxGiven   = Math.max(100, Math.min(10000, +document.getElementById('maxGiven').value  || 2500));
+  const maxFamily  = Math.max(100, Math.min(100000,+document.getElementById('maxFamily').value || 15000));
+  const cultRatio  = Math.max(1.1, +document.getElementById('cultureRatio').value || 2.0);
+
+  try {
+    setProgress(2, 'Processing SSA given names…');
+    const givenEntries = await processSSA(
+      document.getElementById('ssaFile').files[0],
+      maxGiven, log,
+      pct => setProgress(pct, 'Processing SSA given names…')
+    );
+
+    setProgress(46, 'Processing Census surnames…');
+    const familyEntries = await processCensus(
+      document.getElementById('censusFile').files[0],
+      maxFamily, log,
+      pct => setProgress(pct, 'Processing Census surnames…')
+    );
+
+    setProgress(82, 'Generating output…');
+    log('info', 'Formatting output file…');
+
+    const lines = [];
+    lines.push(`# US Names Dataset`);
+    lines.push(`# Generated: ${new Date().toISOString()}`);
+    lines.push(`# Sources: SSA Baby Names (1900-2020) + US Census 2010 Surname List`);
+    lines.push(`# Given names: ${givenEntries.length} | Family names: ${familyEntries.length}`);
+    lines.push(`#`);
+    lines.push(`# FORMAT — Family names:`);
+    lines.push(`#   "Name" syllables=N ending="X" stress=INITIAL|MIXED|FINAL DECADE:weight|CULTURE@weight ...`);
+    lines.push(`#   Note: Surname decade weights are static (2010 Census snapshot for all decades).`);
+    lines.push(`#   Cultural weights from Census racial data (HISP/AFAM/EASIAN vs general population).`);
+    lines.push(`#`);
+    lines.push(`# FORMAT — Given names:`);
+    lines.push(`#   "Name"|"Nick"@w sex=M|F|U syllables=N ending="X" stress=... DECADE:weight|CULTURE@weight ...`);
+    lines.push(`#   Note: Given-name cultural weights are HEURISTIC (name-origin sets). SSA has no ethnicity data.`);
+    lines.push(`#   sex=U means used >20% by minority sex (unisex). Decades omitted if name below 0.01% threshold.`);
+    lines.push(`#`);
+    lines.push(`# CULTURE CODES: HISP AFAM EASIAN SASIAN JEWISH ITALIAN IRISH EEURO ARABIC SCAND`);
+    lines.push(`# CULTURE@weight shown only when ratio to general weight exceeds ${cultRatio.toFixed(1)}×`);
+    lines.push('');
+    lines.push('# ══════════════════════════════════════');
+    lines.push('# FAMILY NAMES');
+    lines.push('# ══════════════════════════════════════');
+    lines.push('');
+
+    for (const e of familyEntries) {
+      lines.push(formatFamily(e, cultRatio));
+    }
+
+    lines.push('');
+    lines.push('# ══════════════════════════════════════');
+    lines.push('# GIVEN NAMES  (male, then female, then unisex; sorted by peak weight within each)');
+    lines.push('# ══════════════════════════════════════');
+    lines.push('');
+
+    const sortedGiven = [...givenEntries].sort((a,b) => {
+      const so = {M:0,F:1,U:2};
+      return so[a.sex] !== so[b.sex] ? so[a.sex] - so[b.sex] : b.peakWeight - a.peakWeight;
+    });
+    for (const e of sortedGiven) {
+      lines.push(formatGiven(e, cultRatio));
+    }
+
+    setProgress(97, 'Done');
+    _outputText = lines.join('\n');
+
+    // Stats
+    const byteSize = new TextEncoder().encode(_outputText).length;
+    const sizeMB = byteSize / 1024 / 1024;
+    const label = sizeMB >= 1 ? `${sizeMB.toFixed(1)} MB` : `${(byteSize/1024).toFixed(0)} KB`;
+
+    document.getElementById('statFamily').textContent = familyEntries.length.toLocaleString();
+    document.getElementById('statGiven').textContent  = givenEntries.length.toLocaleString();
+    document.getElementById('statLines').textContent  = lines.length.toLocaleString();
+    document.getElementById('statSize').textContent   = label;
+    document.getElementById('statsBar').style.display = 'flex';
+
+    // Preview (color-coded)
+    const previewLines = lines.slice(0, 45);
+    const preEl = document.getElementById('preview');
+    preEl.innerHTML = previewLines.map(ln => {
+      if (ln.startsWith('#'))          return `<span class="ln-comment">${escHtml(ln)}</span>`;
+      if (ln.startsWith('"') && !ln.includes(' sex=')) return `<span class="ln-family">${escHtml(ln)}</span>`;
+      if (ln.includes(' sex='))        return `<span class="ln-given">${escHtml(ln)}</span>`;
+      return escHtml(ln);
+    }).join('\n');
+
+    document.getElementById('previewWrap').style.display = 'block';
+    document.getElementById('downloadBtn').style.display = 'inline-block';
+    setProgress(100, 'Complete');
+    log('info', `✓ Done — ${lines.length} lines, ${label}`);
+
+  } catch (err) {
+    log('error', `✗ ${err.message}`);
+    console.error(err);
+    setProgress(0, 'Error — see log');
+  } finally {
+    document.getElementById('processBtn').disabled = false;
+    document.getElementById('processingNote').style.display = 'none';
+  }
+}
+
+function downloadOutput() {
+  if (!_outputText) return;
+  const blob = new Blob([_outputText], { type: 'text/plain;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `us_names_${new Date().toISOString().slice(0,10)}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
